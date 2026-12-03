@@ -11,7 +11,8 @@ const paths = {
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
   chevron: '<path d="M8 10l4 4 4-4"/>',
   logout: '<path d="M14 5h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/>',
-  download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'
+  download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'
 }
 
 export const icon = (name, cls = '') =>
