@@ -5,6 +5,7 @@ import {
 import { db } from './firebase.js'
 
 const membersRef = doc(db, 'config', 'members')
+const MAX_THUMBS = 3
 
 export async function ensureMember(user) {
   try {
@@ -18,7 +19,7 @@ export async function ensureMember(user) {
   }
   await setDoc(doc(db, 'users', user.uid), {
     name: user.displayName || user.email,
-    email: user.email,
+    email: user.email.toLowerCase(),
     photo: user.photoURL || ''
   }, { merge: true })
   return true
@@ -42,9 +43,10 @@ export async function createTask(data, photos, me) {
     createdByName: me.displayName || me.email,
     createdAt: serverTimestamp(),
     done: false,
-    photoCount: 0
+    photoCount: 0,
+    thumbs: []
   })
-  await addPhotos(ref.id, photos, me)
+  await addPhotos(ref.id, photos, me, 0)
   return ref.id
 }
 
@@ -62,10 +64,16 @@ export async function deleteTask(id) {
   await deleteDoc(doc(db, 'tasks', id))
 }
 
-export async function addPhotos(taskId, dataUrls, me) {
-  for (const data of dataUrls) {
-    await addDoc(collection(db, 'tasks', taskId, 'photos'), { data, by: me.uid, createdAt: serverTimestamp() })
-    await updateDoc(doc(db, 'tasks', taskId), { photoCount: increment(1) })
+export async function addPhotos(taskId, items, me, thumbCount) {
+  let thumbs = thumbCount
+  for (const { full, thumb } of items) {
+    const ref = await addDoc(collection(db, 'tasks', taskId, 'photos'), { data: full, by: me.uid, createdAt: serverTimestamp() })
+    const update = { photoCount: increment(1) }
+    if (thumbs < MAX_THUMBS) {
+      update.thumbs = arrayUnion({ id: ref.id, data: thumb })
+      thumbs++
+    }
+    await updateDoc(doc(db, 'tasks', taskId), update)
   }
 }
 
@@ -73,7 +81,10 @@ export const watchPhotos = (taskId, cb) =>
   onSnapshot(query(collection(db, 'tasks', taskId, 'photos'), orderBy('createdAt')), s =>
     cb(s.docs.map(d => ({ id: d.id, ...d.data() }))))
 
-export async function deletePhoto(taskId, photoId) {
+export async function deletePhoto(taskId, photoId, thumbs = []) {
   await deleteDoc(doc(db, 'tasks', taskId, 'photos', photoId))
-  await updateDoc(doc(db, 'tasks', taskId), { photoCount: increment(-1) })
+  const update = { photoCount: increment(-1) }
+  const thumb = thumbs.find(t => t.id === photoId)
+  if (thumb) update.thumbs = arrayRemove(thumb)
+  await updateDoc(doc(db, 'tasks', taskId), update)
 }
