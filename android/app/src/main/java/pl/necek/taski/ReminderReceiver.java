@@ -38,11 +38,11 @@ public class ReminderReceiver extends BroadcastReceiver {
         } catch (Exception e) {
             user = null;
         }
-        if (user == null) { finish.run(); return; }
+        if (user == null || user.getEmail() == null) { finish.run(); return; }
 
         String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
         FirebaseFirestore.getInstance().collection("tasks")
-                .whereEqualTo("assignee", user.getUid())
+                .whereEqualTo("assigneeEmail", user.getEmail().toLowerCase(Locale.ROOT))
                 .whereEqualTo("done", false)
                 .get()
                 .addOnSuccessListener(snap -> {
