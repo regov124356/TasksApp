@@ -4,7 +4,7 @@ import { App } from '@capacitor/app'
 import { isNative, login, logout, onUser } from './firebase.js'
 import {
   ensureMember, watchUsers, watchTasks, watchMembers, addMember, removeMember,
-  createTask, updateTask, setDone, deleteTask, addPhotos, watchPhotos, deletePhoto
+  createTask, updateTask, setDone, deleteTask, addPhotos, watchPhotos, deletePhoto, postponeTask
 } from './data.js'
 import { compressAll } from './photos.js'
 import { checkUpdate, appVersion } from './update.js'
@@ -20,7 +20,7 @@ const UNKNOWN = { email: '', name: 'Nieprzypisane', first: '?', photo: '', color
 
 const state = {
   me: null, users: [], tasks: [], members: [], tab: 'mine', update: null,
-  subs: [], showExpired: false, justDone: null, migrated: new Set(), onMembers: null
+  subs: [], showExpired: false, justDone: null, migrated: new Set(), onMembers: null, person: null
 }
 
 const pad = n => String(n).padStart(2, '0')
@@ -28,6 +28,7 @@ const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())
 const today = () => iso(new Date())
 const addDays = (s, n) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() + n); return iso(d) }
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1)
+const daysBetween = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 86400000)
 
 function plDay(s) {
   const t = today()
@@ -63,8 +64,31 @@ function taskEmail(t) {
   return (u?.email || '').toLowerCase()
 }
 
-const isMine = t => taskEmail(t) === myEmail()
+function assigneesOf(t) {
+  if (Array.isArray(t.assignees)) return t.assignees
+  const e = taskEmail(t)
+  return e ? [e] : []
+}
+const isOpen = t => assigneesOf(t).length === 0
+const isMine = t => isOpen(t) || assigneesOf(t).includes(myEmail())
+const isOnlyMine = t => { const a = assigneesOf(t); return a.length === 1 && a[0] === myEmail() }
 const canCheck = t => isMine(t) || t.createdBy === state.me.uid
+const assigneePeople = t => assigneesOf(t).map(personByEmail)
+
+function inScope(t) {
+  if (state.tab === 'mine') return isMine(t)
+  if (state.tab === 'given') return t.createdBy === state.me.uid && !isOnlyMine(t)
+  if (!state.person) return true
+  if (state.person === 'none') return isOpen(t)
+  return assigneesOf(t).includes(state.person)
+}
+
+function whoText(t) {
+  const list = assigneePeople(t)
+  if (!list.length) return 'Dla kogokolwiek z grupy'
+  if (list.length === 1) return list[0].email === myEmail() ? 'Twoje zadanie' : `Robi ${list[0].name}`
+  return `Wspólne: ${list.map(p => p.email === myEmail() ? 'Ty' : p.first).join(', ')}`
+}
 
 function status(t) {
   if (t.done) return 'done'
@@ -78,6 +102,19 @@ const statusLabel = { active: 'Do zrobienia', upcoming: 'Zaplanowane', expired: 
 function initials(name) {
   const parts = String(name).trim().split(/\s+/)
   return ((parts[0]?.[0] || '?') + (parts[1]?.[0] || '')).toUpperCase()
+}
+
+function avatarStack(list, size) {
+  if (!list.length) return `<span class="av anyone" style="--s:${size}px" title="Ktokolwiek">?</span>`
+  const shown = list.slice(0, 3)
+  const extra = list.length > 3 ? `<span class="av" style="--c:#475069;--s:${size}px">+${list.length - 3}</span>` : ''
+  return `<span class="stack">${shown.map(p => avatar(p, size)).join('')}${extra}</span>`
+}
+
+const colorOf = t => assigneePeople(t)[0]?.color || UNKNOWN.color
+function stripeOf(t) {
+  const c = assigneePeople(t).map(p => p.color)
+  return c.length > 1 ? `linear-gradient(${c.join(', ')})` : (c[0] || UNKNOWN.color)
 }
 
 function avatar(p, size = 32) {
@@ -105,11 +142,11 @@ function bucket(t) {
 function sections() {
   const { tasks, tab } = state
   if (tab === 'done') {
-    const done = tasks.filter(t => t.done)
+    const done = tasks.filter(t => t.done && (!state.person || inScopePerson(t)))
       .sort((a, b) => (b.doneAt?.seconds || 0) - (a.doneAt?.seconds || 0)).slice(0, 50)
     return done.length ? [{ key: 'done', label: 'Ostatnio zrobione', items: done }] : []
   }
-  const scope = tasks.filter(t => tab === 'all' || isMine(t))
+  const scope = tasks.filter(inScope)
   const groups = { today: [], tomorrow: [], later: [], expired: [] }
   scope.forEach(t => { const b = bucket(t); if (b) groups[b].push(t) })
   const sort = list => list.sort((a, b) => (a.done - b.done) || a.to.localeCompare(b.to) || (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0))
@@ -121,41 +158,48 @@ function sections() {
   ].filter(s => s.items.length)
 }
 
+function inScopePerson(t) {
+  if (state.person === 'none') return isOpen(t)
+  return assigneesOf(t).includes(state.person)
+}
+
 function progress() {
   const d = today()
-  const scope = state.tasks.filter(t => (state.tab === 'all' || isMine(t)) && t.from <= d && t.to >= d)
+  const scope = state.tasks.filter(t => inScope(t) && t.from <= d && t.to >= d)
   const done = scope.filter(t => t.done).length
   const total = scope.length
   let bar
   if (!total) bar = '<div class="bar empty"></div>'
   else if (total <= 12) {
     const sorted = [...scope].sort((a, b) => b.done - a.done)
-    bar = `<div class="bar">${sorted.map(t => `<span class="seg-p${t.done ? ' on' : ''}" style="--c:${personByEmail(taskEmail(t)).color}"></span>`).join('')}</div>`
+    bar = `<div class="bar">${sorted.map(t => `<span class="seg-p${t.done ? ' on' : ''}" style="--c:${colorOf(t)}"></span>`).join('')}</div>`
   } else bar = `<div class="bar"><span class="fill" style="width:${Math.round(done / total * 100)}%"></span></div>`
-  const who = state.tab === 'all' ? 'wszystkich' : 'Twoich'
+  const who = state.tab === 'mine' ? 'Twoich ' : ''
   const text = !total ? 'Na dziś nic. Dodaj task przyciskiem plus.'
     : done === total ? `Wszystko na dziś zrobione (${total}).`
-    : `${done} z ${total} ${who} tasków na dziś zrobione`
+    : `${done} z ${total} ${who}tasków na dziś zrobione`
   return `<section class="today-progress">${bar}<p>${text}</p></section>`
 }
 
 function card(t) {
   const st = status(t)
-  const p = personByEmail(taskEmail(t))
   const thumbs = (t.thumbs || []).slice(0, 3)
   const more = (t.photoCount || 0) - thumbs.length
-  return `<article class="card ${st}${state.justDone === t.id ? ' pop' : ''}" data-id="${t.id}" style="--p:${p.color}">
+  return `<article class="card ${st}${state.justDone === t.id ? ' pop' : ''}" data-id="${t.id}" style="--p:${colorOf(t)};--stripe:${stripeOf(t)}">
     <button class="check" data-check="${t.id}" ${canCheck(t) ? '' : 'disabled'} aria-label="${t.done ? 'Cofnij zrobione' : 'Oznacz jako zrobione'}">${icon('check')}</button>
     <div class="body">
       <h3>${esc(t.title)}</h3>
       <div class="chips">
         <span class="chip when ${st}">${icon('cal')}${esc(rangeLabel(t))}</span>
+        ${isOpen(t) ? `<span class="chip open">${icon('user')}Ktokolwiek</span>` : ''}
+        ${assigneesOf(t).length > 1 ? `<span class="chip">${icon('user')}Wspólne</span>` : ''}
+        ${t.postponeCount && !t.done ? `<span class="chip moved">${icon('clock')}Przełożone${t.postponeCount > 1 ? ` ${t.postponeCount}×` : ''}</span>` : ''}
         ${t.note ? `<span class="chip">${icon('note')}Opis</span>` : ''}
         ${t.photoCount ? `<span class="chip">${icon('camera')}${t.photoCount}</span>` : ''}
       </div>
       ${thumbs.length ? `<div class="thumbs">${thumbs.map(x => `<img src="${x.data}" alt="">`).join('')}${more > 0 ? `<span class="more">+${more}</span>` : ''}</div>` : ''}
     </div>
-    ${state.tab === 'mine' ? '' : avatar(p, 34)}
+    ${isOnlyMine(t) ? '' : avatarStack(assigneePeople(t), 34)}
   </article>`
 }
 
@@ -163,7 +207,17 @@ function render() {
   if (!state.me) return
   const me = personByEmail(myEmail())
   const secs = sections()
-  const emptyText = state.tab === 'done' ? 'Nic jeszcze nie odhaczono.' : 'Pusto. Dodaj pierwszy task przyciskiem plus.'
+  const emptyText = {
+    done: 'Nic jeszcze nie odhaczono.',
+    given: 'Nie zleciłeś jeszcze nikomu tasków.',
+    all: state.person ? 'Brak tasków dla tej osoby.' : 'Pusto. Dodaj pierwszy task przyciskiem plus.',
+    mine: 'Pusto. Dodaj pierwszy task przyciskiem plus.'
+  }[state.tab]
+  const filter = state.tab === 'all' || state.tab === 'done' ? `<div class="pfilter">
+      <button data-person="" class="${!state.person ? 'on' : ''}">Wszyscy</button>
+      ${people().map(p => `<button data-person="${esc(p.email)}" class="${state.person === p.email ? 'on' : ''}" style="--c:${p.color}">${avatar(p, 22)}<span>${esc(p.email === myEmail() ? 'Ja' : p.first)}</span></button>`).join('')}
+      <button data-person="none" class="${state.person === 'none' ? 'on' : ''}">${avatarStack([], 22)}<span>Bez przypisania</span></button>
+    </div>` : ''
   root.innerHTML = `
     <aside class="side">
     <header class="top">
@@ -177,9 +231,10 @@ function render() {
     ${state.update ? `<button class="update" id="upd">${icon('download')}<span>Nowa wersja ${state.update.latest}. ${state.update.url ? 'Pobierz APK' : 'Odśwież stronę'}</span></button>` : ''}
     ${state.tab === 'done' ? '' : progress()}
     <nav class="tabs">
-      ${[['mine', 'Moje'], ['all', 'Wszystkie'], ['done', 'Zrobione']].map(([k, l]) =>
+      ${[['mine', 'Moje'], ['all', 'Wszystkie'], ['given', 'Zlecone'], ['done', 'Zrobione']].map(([k, l]) =>
         `<button data-tab="${k}" class="${state.tab === k ? 'on' : ''}">${l}</button>`).join('')}
     </nav>
+    ${filter}
     <button class="side-add" id="add-side">${icon('plus')}<span>Dodaj task</span></button>
     </aside>
     <main class="board">
@@ -197,6 +252,7 @@ function render() {
 
   state.justDone = null
   $$('[data-tab]').forEach(b => b.onclick = () => { state.tab = b.dataset.tab; render() })
+  $$('[data-person]').forEach(b => b.onclick = () => { state.person = b.dataset.person || null; render() })
   $$('.card').forEach(c => c.onclick = e => { if (!e.target.closest('.check')) openTask(c.dataset.id) })
   $$('[data-check]').forEach(b => b.onclick = () => toggleDone(b.dataset.check))
   $('#add').onclick = () => openEditor()
@@ -236,8 +292,8 @@ function whenFor(from, to) {
 
 function openEditor(task) {
   const list = people()
-  const t = task || { title: '', note: '', from: addDays(today(), 1), to: addDays(today(), 1), assigneeEmail: myEmail() }
-  let who = taskEmail(t) || myEmail()
+  const t = task || { title: '', note: '', from: addDays(today(), 1), to: addDays(today(), 1), assignees: [myEmail()] }
+  const who = new Set(assigneesOf(t))
   let when = whenFor(t.from, t.to)
   let photos = []
   const m = sheet(`
@@ -253,9 +309,11 @@ function openEditor(task) {
       <label>Od<input type="date" id="e-from" value="${t.from}"></label>
       <label>Do<input type="date" id="e-to" value="${t.to}"></label>
     </div>
-    <p class="label">Kto robi</p>
+    <p class="label">Kto robi <span class="label-hint">(można kilka osób)</span></p>
     <div class="pick people" id="e-who">
       ${list.map(p => `<button data-who="${esc(p.email)}" style="--c:${p.color}">${avatar(p, 26)}<span>${esc(p.email === myEmail() ? 'Ja' : p.first)}</span></button>`).join('')}
+      ${list.length > 1 ? `<button data-who-all>Wszyscy</button>` : ''}
+      <button data-who-any>${avatarStack([], 26)}<span>Ktokolwiek</span></button>
     </div>
     <textarea id="e-note" rows="3" placeholder="Szczegóły, np. gdzie, ile, jaka marka" ${t.note ? '' : 'hidden'}>${esc(t.note)}</textarea>
     <div class="thumbs edit" id="e-photos"></div>
@@ -276,12 +334,23 @@ function openEditor(task) {
     range.hidden = when !== 'custom'
     if (when !== 'custom') from.value = to.value = addDays(today(), Number(when))
   }
-  const paintWho = () => $$('[data-who]', m).forEach(b => b.classList.toggle('on', b.dataset.who === who))
+  const paintWho = () => {
+    $$('[data-who]', m).forEach(b => b.classList.toggle('on', who.has(b.dataset.who)))
+    $('[data-who-any]', m).classList.toggle('on', who.size === 0)
+    const all = $('[data-who-all]', m)
+    if (all) all.classList.toggle('on', list.every(p => who.has(p.email)))
+  }
   paintWhen()
   paintWho()
 
   $$('[data-when]', m).forEach(b => b.onclick = () => { when = b.dataset.when; paintWhen() })
-  $$('[data-who]', m).forEach(b => b.onclick = () => { who = b.dataset.who; paintWho() })
+  $$('[data-who]', m).forEach(b => b.onclick = () => {
+    who.has(b.dataset.who) ? who.delete(b.dataset.who) : who.add(b.dataset.who)
+    paintWho()
+  })
+  $('[data-who-any]', m).onclick = () => { who.clear(); paintWho() }
+  const whoAll = $('[data-who-all]', m)
+  if (whoAll) whoAll.onclick = () => { list.forEach(p => who.add(p.email)); paintWho() }
   from.onchange = () => { if (to.value < from.value) to.value = from.value }
   $('#e-note-btn', m).onclick = e => {
     note.hidden = !note.hidden
@@ -301,9 +370,10 @@ function openEditor(task) {
       note: note.value.trim(),
       from: from.value,
       to: to.value,
-      assigneeEmail: who,
-      assignee: people().find(p => p.email === who)?.uid || null
+      assignees: people().map(p => p.email).filter(e => who.has(e))
     }
+    data.assigneeEmail = data.assignees[0] || null
+    data.assignee = people().find(p => p.email === data.assigneeEmail)?.uid || null
     if (!data.title) { title.focus(); title.classList.add('shake'); setTimeout(() => title.classList.remove('shake'), 400); return }
     if (!data.from || !data.to || data.to < data.from) { toast('Sprawdź daty: „do” nie może być przed „od”'); return }
     const btn = $('#e-save', m)
@@ -328,7 +398,6 @@ function openEditor(task) {
 function openTask(id) {
   const t = state.tasks.find(x => x.id === id)
   if (!t) return
-  const p = personByEmail(taskEmail(t))
   const mine = t.createdBy === state.me.uid
   const st = status(t)
   const doneAt = t.doneAt?.toDate?.()
@@ -341,18 +410,26 @@ function openTask(id) {
     ${t.note ? `<p class="note">${esc(t.note)}</p>` : ''}
     <ul class="facts">
       <li>${icon('cal')}<span>${t.from === t.to ? cap(plDay(t.from)) : `Od ${plDay(t.from)} do ${plDay(t.to)}`}</span></li>
-      <li>${avatar(p, 24)}<span>${p.email === myEmail() ? 'Twoje zadanie' : `Robi ${esc(p.name)}`}</span></li>
+      <li>${avatarStack(assigneePeople(t), 24)}<span>${esc(whoText(t))}</span>${isOpen(t) && !t.done ? '<button class="take" id="d-take">Biorę to</button>' : ''}</li>
       <li>${icon('user')}<span>${t.createdBy === state.me.uid ? 'Dodane przez Ciebie' : `Dodane przez ${esc(t.createdByName)}`}</span></li>
+      ${t.postponed ? `<li>${icon('clock')}<span>${esc(postponeText(t))}</span></li>` : ''}
       ${t.done ? `<li>${icon('check')}<span>Zrobione przez ${esc(t.doneByName)}${doneAt ? `, ${doneAt.toLocaleString('pl-PL', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}</span></li>` : ''}
     </ul>
     <div class="photo-grid" id="d-photos">${t.photoCount ? '<span class="muted">Ładuję zdjęcia…</span>' : ''}</div>
     <label class="add-photo">${icon('camera')}<span>Dodaj zdjęcia</span><input type="file" id="d-file" accept="image/*" multiple hidden></label>
+    ${canCheck(t) && !t.done ? `<button class="cant" id="d-cant">${icon('clock')}<span>Nie dam rady, przełóż</span></button>` : ''}
     <div class="d-actions">
       ${mine ? `<button class="icon-btn danger" id="d-del" aria-label="Usuń task">${icon('trash')}</button>
       <button class="icon-btn" id="d-edit" aria-label="Edytuj task">${icon('edit')}</button>` : ''}
       ${canCheck(t) ? `<button class="primary grow${t.done ? ' ghost' : ''}" id="d-done">${t.done ? 'Cofnij zrobione' : 'Oznacz jako zrobione'}</button>` : ''}
     </div>`, 'detail')
-  m.querySelector('.sheet').style.setProperty('--p', p.color)
+  const take = $('#d-take', m)
+  if (take) take.onclick = async () => {
+    const e = myEmail()
+    await updateTask(id, { assignees: [e], assigneeEmail: e, assignee: state.me.uid })
+    m.close()
+    toast('Task jest teraz Twój')
+  }
 
   const unsub = watchPhotos(id, photos => {
     const box = $('#d-photos', m)
@@ -379,6 +456,8 @@ function openTask(id) {
   }
   const done = $('#d-done', m)
   if (done) done.onclick = async () => { m.close(); await toggleDone(id) }
+  const cant = $('#d-cant', m)
+  if (cant) cant.onclick = () => { m.close(); openPostpone(t) }
   const edit = $('#d-edit', m)
   if (edit) edit.onclick = () => { m.close(); openEditor(t) }
   const del = $('#d-del', m)
@@ -387,6 +466,58 @@ function openTask(id) {
     m.close()
     await deleteTask(id)
     toast('Usunięto task')
+  }
+}
+
+function postponeText(t) {
+  const p = t.postponed
+  const what = p.released ? 'Oddane innym' : `Przełożone z ${plDay(p.prevFrom)}`
+  const who = p.byEmail === myEmail() ? 'Ty' : p.byName
+  return `${what}. Kto: ${who}.${p.reason ? ` Powód: ${p.reason}` : ''}`
+}
+
+function openPostpone(t) {
+  const len = daysBetween(t.from, t.to)
+  let target = null
+  const m = sheet(`
+    <h2 class="d-title">Nie dam rady</h2>
+    <p class="muted sub">${esc(t.title)}</p>
+    <textarea id="c-reason" rows="2" placeholder="Powód, np. auto w warsztacie (opcjonalnie)"></textarea>
+    <p class="label">Przełóż na</p>
+    <div class="pick" id="c-when">
+      <button data-shift="1">Jutro</button>
+      <button data-shift="2">Pojutrze</button>
+      <button data-shift="7">Za tydzień</button>
+      <button data-shift="custom">${icon('cal')}Inny dzień</button>
+    </div>
+    <div class="range" id="c-range" hidden><label>Nowa data<input type="date" id="c-date" min="${today()}"></label></div>
+    <div class="editor-bar">
+      ${isOpen(t) ? '' : `<button class="ghost-btn plain" id="c-release">${icon('user')}Oddaj innym</button>`}
+      <button class="primary" id="c-save" disabled>Przełóż</button>
+    </div>`, 'postpone')
+  const save = $('#c-save', m)
+  const date = $('#c-date', m)
+  const reason = () => $('#c-reason', m).value.trim()
+  const pick = v => {
+    $$('[data-shift]', m).forEach(b => b.classList.toggle('on', b.dataset.shift === v))
+    $('#c-range', m).hidden = v !== 'custom'
+    target = v === 'custom' ? (date.value || null) : addDays(today(), Number(v))
+    save.disabled = !target
+  }
+  $$('[data-shift]', m).forEach(b => b.onclick = () => pick(b.dataset.shift))
+  date.onchange = () => { target = date.value || null; save.disabled = !target }
+  save.onclick = async () => {
+    if (!target) return
+    save.disabled = true
+    await postponeTask(t.id, t, state.me, { from: target, to: addDays(target, len), reason: reason() })
+    m.close()
+    toast(`Przełożono na ${plDay(target)}`)
+  }
+  const release = $('#c-release', m)
+  if (release) release.onclick = async () => {
+    await postponeTask(t.id, t, state.me, { reason: reason(), release: true })
+    m.close()
+    toast('Task trafił do puli „Ktokolwiek”')
   }
 }
 
@@ -448,11 +579,15 @@ async function refresh() {
 
 function migrate() {
   state.tasks.forEach(t => {
-    if (t.assigneeEmail || !t.assignee || state.migrated.has(t.id)) return
-    const u = state.users.find(x => x.id === t.assignee)
-    if (!u?.email) return
+    if (Array.isArray(t.assignees) || state.migrated.has(t.id)) return
+    let e = t.assigneeEmail || ''
+    if (!e && t.assignee) {
+      const u = state.users.find(x => x.id === t.assignee)
+      if (!u?.email) return
+      e = u.email.toLowerCase()
+    }
     state.migrated.add(t.id)
-    updateTask(t.id, { assigneeEmail: u.email.toLowerCase() })
+    updateTask(t.id, e ? { assignees: [e], assigneeEmail: e } : { assignees: [] })
   })
 }
 
