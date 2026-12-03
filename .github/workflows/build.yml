@@ -27,7 +27,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
-      - uses: actions/deploy-pages@v4
+  pages: {needs: web, runs-on: ubuntu-latest, environment: github-pages, steps: [{uses: actions/deploy-pages@v4}]}
 
   android:
     runs-on: ubuntu-latest
