@@ -633,7 +633,26 @@ function migrate() {
   })
 }
 
+const inApp = /FBAN|FBAV|FB_IAB|FBIOS|Messenger|Instagram|Line\/|MicroMessenger|Snapchat|TikTok|musical_ly/i.test(navigator.userAgent)
+const isAndroid = /Android/i.test(navigator.userAgent)
+
+function inAppScreen() {
+  const url = location.href.split('#')[0]
+  root.innerHTML = `<div class="login">
+    <span class="empty-ic big">${icon('taskAlt')}</span>
+    <h1>Taski</h1>
+    <p>Otwórz Taski w ${isAndroid ? 'Chrome' : 'Safari'}. Logowanie Google nie działa w przeglądarce Messengera ani Instagrama.</p>
+    ${isAndroid ? `<a class="btn big" href="intent://${url.replace(/^https?:\/\//, '')}#Intent;scheme=https;package=com.android.chrome;end">${icon('send')}<span>Otwórz w Chrome</span></a>` : ''}
+    <button class="btn big${isAndroid ? ' outline' : ''}" id="copy">${icon('note')}<span>Kopiuj link</span></button>
+    <p class="hint">Albo dotknij ⋯ u góry i wybierz otwieranie w przeglądarce.</p>
+  </div>`
+  $('#copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(url); toast(`Skopiowano. Wklej w ${isAndroid ? 'Chrome' : 'Safari'}`) } catch { prompt('Skopiuj link:', url) }
+  }
+}
+
 function loginScreen(msg = '') {
+  if (inApp && !isNative) return inAppScreen()
   root.innerHTML = `<div class="login">
     <span class="empty-ic big">${icon('taskAlt')}</span>
     <h1>Taski</h1>
