@@ -25,7 +25,7 @@ Wspólna lista tasków dla małej grupy: dodajesz task, ustawiasz zakres dni, pr
    - Aplikacja Android: nazwa pakietu `pl.necek.taski`, odcisk SHA-1:
      `09:B3:D0:EF:3E:9D:3F:A7:99:C3:CB:90:DE:30:0B:BA:E4:B3:EF:EC`
      Pobierz `google-services.json` (dopiero po włączeniu logowania Google i dodaniu SHA-1) i wrzuć do `android/app/`.
-6. GitHub, Settings, Pages, Source: **GitHub Actions**.
+6. GitHub, Settings, Pages, Source: **GitHub Actions**. Repo musi być publiczne (Pages, link do APK i sprawdzanie wersji działają bez logowania).
 
 Pierwsza osoba, która się zaloguje, zostaje automatycznie członkiem. Kolejne osoby dodajesz w Ustawieniach apki (e-mail konta Google).
 
