@@ -1,5 +1,5 @@
 {
-  "appId": "pl.necek.taski",
+  "appId": "app.taski",
   "appName": "Taski",
   "webDir": "dist",
   "plugins": {
