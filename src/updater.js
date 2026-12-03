@@ -1,21 +1,11 @@
 import { registerPlugin } from '@capacitor/core'
-import { repo } from './firebase-config.js'
 import { isNative } from './firebase.js'
 import { icon } from './icons.js'
-import { appVersion, apkUrl, checkUpdate } from './update.js'
+import { appVersion, checkUpdate } from './update.js'
 
 const Updater = isNative ? registerPlugin('Updater') : null
 const prompted = new Set()
 let current = null
-
-export async function releaseReady(latest) {
-  try {
-    const r = await fetch(`https://api.github.com/repos/${repo}/releases/tags/apk?t=${Date.now()}`, { cache: 'no-store' })
-    return r.ok && (await r.json()).name === `Taski ${latest}`
-  } catch {
-    return false
-  }
-}
 
 export function promptUpdate(update) {
   if (!isNative || !update || prompted.has(update.latest)) return
@@ -33,6 +23,7 @@ export function showUpdateDialog(update) {
     <span class="dic">${icon('update')}</span>
     <h2>Nowa wersja ${update.latest}</h2>
     <p class="dsub"></p>
+    ${update.notes ? `<p class="dnotes">${update.notes.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</p>` : ''}
     <div class="progress" hidden><span></span></div>
     <div class="dactions"><button class="btn text" id="u-later">Później</button><button class="btn" id="u-go"></button></div>
   </div>`
@@ -71,14 +62,9 @@ export function showUpdateDialog(update) {
       try { await Updater.install() } catch (e) { set(e.message || 'Błąd instalacji', { label: 'Zainstaluj', error: true }) }
       return
     }
-    set('Sprawdzam wersję…', { wait: true })
-    if (!(await releaseReady(update.latest))) {
-      set('Nowa wersja jeszcze się buduje. Spróbuj za kilka minut', { label: 'Spróbuj ponownie', error: true })
-      return
-    }
     set('Pobieranie… 0%', { percent: 0, wait: true })
     try {
-      await Updater.download({ url: update.url || apkUrl })
+      await Updater.download({ url: update.url })
       ready = true
       set(done, { label: 'Zainstaluj' })
     } catch (e) {
