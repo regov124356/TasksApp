@@ -1,8 +1,8 @@
 export const firebaseConfig = {
-  apiKey: 'WKLEJ_API_KEY',
-  authDomain: 'WKLEJ_PROJECT_ID.firebaseapp.com',
-  projectId: 'WKLEJ_PROJECT_ID',
-  appId: 'WKLEJ_APP_ID'
+  apiKey: 'AIzaSyAaCRJvRYwEnRgom5q73yVgB5EGd_mgt34',
+  authDomain: 'tasksapp-c603f.firebaseapp.com',
+  projectId: 'tasksapp-c603f',
+  appId: '1:982829199359:web:f630f77d0de90a755781ca'
 }
 
 export const repo = 'regov124356/TasksApp'
