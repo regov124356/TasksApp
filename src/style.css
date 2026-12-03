@@ -265,7 +265,7 @@ button:disabled { cursor: default; }
   display: inline-flex; align-items: center; justify-content: center; gap: 10px;
   height: 40px; padding: 0 24px; border-radius: 20px;
   background: var(--primary); color: var(--on-primary);
-  font-size: 14px; font-weight: 500; letter-spacing: .1px;
+  font-size: 14px; font-weight: 500; letter-spacing: .1px; text-decoration: none;
 }
 .btn:disabled { background: color-mix(in srgb, var(--on-bg) 12%, transparent); color: color-mix(in srgb, var(--on-bg) 38%, transparent); }
 .btn.tonal { background: var(--primary-c); color: var(--on-primary-c); }
@@ -362,6 +362,8 @@ button:disabled { cursor: default; }
 .login h1 { margin: 20px 0 6px; font-size: 32px; font-weight: 700; letter-spacing: -.5px; }
 .login p { margin: 0 0 28px; color: var(--on-var); font-size: 16px; }
 .login .err { color: var(--error); }
+.login .btn + .btn { margin-top: 12px; }
+.login .hint { margin-top: 16px; font-size: 13px; }
 .empty-ic.big { width: 96px; height: 96px; }
 .loading { height: 100vh; }
 
