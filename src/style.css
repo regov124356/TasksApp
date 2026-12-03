@@ -358,6 +358,51 @@ textarea { margin: 14px 0 12px; resize: vertical; }
   box-shadow: inset 0 0 0 1px var(--line);
 }
 
+.side-add { display: none; }
+.cards { display: grid; gap: 8px; }
+.cards .card { margin-bottom: 0; }
+
+@media (min-width: 720px) {
+  #app { max-width: 920px; padding-left: 28px; padding-right: 28px; }
+  .hello h1 { font-size: 28px; }
+  .tabs { margin: 0 -28px 6px; padding: 8px 28px; }
+  .tabs button { flex: none; padding: 10px 22px; }
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .modal { align-items: center; padding: 24px; }
+  .sheet { max-width: 560px; max-height: 88vh; border-radius: 26px; padding: 22px 24px 24px; }
+  .grab { display: none; }
+  @keyframes rise { from { transform: translateY(16px) scale(.98); opacity: 0; } }
+  .toast { bottom: 40px; }
+}
+
+@media (min-width: 1100px) {
+  #app {
+    display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 36px; align-items: start;
+    max-width: 1440px; padding: 32px 36px 40px;
+  }
+  .side { position: sticky; top: 32px; }
+  .side .hello h1 { font-size: 22px; }
+  .top { flex-wrap: wrap; }
+  .tabs { position: static; flex-direction: column; margin: 0 0 16px; padding: 0; background: none; }
+  .tabs button { padding: 12px 16px; text-align: left; }
+  .tabs button.on { box-shadow: inset 3px 0 0 var(--accent); }
+  .side-add {
+    display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
+    padding: 15px; border-radius: 16px;
+    background: var(--accent); color: var(--accent-ink); font-weight: 800;
+    box-shadow: 0 12px 28px color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+  .fab { display: none; }
+  .board { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; align-items: start; }
+  .board > .empty { grid-column: 1 / -1; }
+  .group { margin-top: 0; padding: 14px; border-radius: var(--radius-lg); background: color-mix(in srgb, var(--surface) 45%, var(--bg)); }
+  .g-done, .g-expired { grid-column: 1 / -1; }
+  .g-expired .cards { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  .g-done .cards { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  .cards { grid-template-columns: 1fr; }
+  .card:hover { box-shadow: inset 0 0 0 1px var(--line); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
