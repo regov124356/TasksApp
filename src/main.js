@@ -636,6 +636,7 @@ function migrate() {
 
 const inApp = /FBAN|FBAV|FB_IAB|FBIOS|Messenger|Instagram|Line\/|MicroMessenger|Snapchat|TikTok|musical_ly/i.test(navigator.userAgent)
 const isAndroid = /Android/i.test(navigator.userAgent)
+
 const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 const isStandalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches
 let installTipShown = false
