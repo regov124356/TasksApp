@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "982829199359",
+    "project_id": "tasksapp-c603f",
+    "storage_bucket": "tasksapp-c603f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:982829199359:android:2c8d0cde14d452165781ca",
+        "android_client_info": {
+          "package_name": "pl.necek.taski"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "982829199359-jnce9lemrr0p2urhljvvpe4slr7k4o4a.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "pl.necek.taski",
+            "certificate_hash": "09b3d0ef3e9d3fa799c3cb90de300bbae4b3efec"
+          }
+        },
+        {
+          "client_id": "982829199359-gucosa0ljq34qqq2kn0pkj5ckvk813ke.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCmjkhyCBxnkNRwe72cWlXaymkkXdKXSIA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "982829199359-gucosa0ljq34qqq2kn0pkj5ckvk813ke.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
