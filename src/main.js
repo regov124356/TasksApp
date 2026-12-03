@@ -165,6 +165,7 @@ function render() {
   const secs = sections()
   const emptyText = state.tab === 'done' ? 'Nic jeszcze nie odhaczono.' : 'Pusto. Dodaj pierwszy task przyciskiem plus.'
   root.innerHTML = `
+    <aside class="side">
     <header class="top">
       <button class="me" id="settings" aria-label="Ustawienia">${avatar({ ...me, photo: me.photo || state.me.photoURL || '' }, 42)}</button>
       <div class="hello">
@@ -179,14 +180,16 @@ function render() {
       ${[['mine', 'Moje'], ['all', 'Wszystkie'], ['done', 'Zrobione']].map(([k, l]) =>
         `<button data-tab="${k}" class="${state.tab === k ? 'on' : ''}">${l}</button>`).join('')}
     </nav>
-    <main>
+    <button class="side-add" id="add-side">${icon('plus')}<span>Dodaj task</span></button>
+    </aside>
+    <main class="board">
       ${secs.length ? secs.map(s => {
         const collapsed = s.key === 'expired' && !state.showExpired
         return `<section class="group g-${s.key}">
           ${s.key === 'expired'
             ? `<button class="group-head toggle" id="toggle-expired"><h2>${s.label}</h2><span class="count">${s.items.length}</span>${icon('chevron', collapsed ? '' : 'up')}</button>`
             : `<div class="group-head"><h2>${s.label}</h2><span class="count">${s.items.length}</span></div>`}
-          ${collapsed ? '' : s.items.map(card).join('')}
+          ${collapsed ? '' : `<div class="cards">${s.items.map(card).join('')}</div>`}
         </section>`
       }).join('') : `<p class="empty">${emptyText}</p>`}
     </main>
@@ -197,6 +200,7 @@ function render() {
   $$('.card').forEach(c => c.onclick = e => { if (!e.target.closest('.check')) openTask(c.dataset.id) })
   $$('[data-check]').forEach(b => b.onclick = () => toggleDone(b.dataset.check))
   $('#add').onclick = () => openEditor()
+  $('#add-side').onclick = () => openEditor()
   $('#refresh').onclick = refresh
   $('#settings').onclick = openSettings
   const tog = $('#toggle-expired')
