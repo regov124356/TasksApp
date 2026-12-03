@@ -335,8 +335,13 @@ button:disabled { cursor: default; }
 .dialog .dic { display: block; width: 24px; margin: 0 auto 16px; color: var(--primary); }
 .dialog h2 { margin: 0 0 8px; text-align: center; font-size: 24px; line-height: 32px; font-weight: 400; }
 .dialog .dsub { margin: 0 0 16px; text-align: center; color: var(--on-var); font-size: 14px; }
+.dialog .dnotes { margin: 0 0 8px; padding: 12px 14px; border-radius: 12px; background: var(--surface-var); color: var(--on-bg); font-size: 13px; white-space: pre-line; max-height: 30vh; overflow: auto; }
 .dialog .slabel { margin-top: 16px; }
 .dialog .field { margin-top: 8px; }
+.steps { margin: 0 0 16px; padding: 0 0 0 22px; display: grid; gap: 10px; font-size: 15px; }
+.steps .i { width: 20px; height: 20px; vertical-align: -4px; color: var(--primary); }
+.check { display: flex; align-items: center; gap: 12px; margin-top: 8px; font-size: 15px; cursor: pointer; }
+.check input { width: 20px; height: 20px; margin: 0; accent-color: var(--primary); }
 .dactions { display: flex; align-items: center; gap: 8px; margin-top: 24px; }
 .dactions .grow { flex: 1; }
 .dactions:not(:has(.grow)) { justify-content: flex-end; }
