@@ -7,18 +7,18 @@
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:982829199359:android:2c8d0cde14d452165781ca",
+        "mobilesdk_app_id": "1:982829199359:android:23b81d3bff811e785781ca",
         "android_client_info": {
-          "package_name": "pl.necek.taski"
+          "package_name": "app.taski"
         }
       },
       "oauth_client": [
         {
-          "client_id": "982829199359-jnce9lemrr0p2urhljvvpe4slr7k4o4a.apps.googleusercontent.com",
+          "client_id": "982829199359-e4ko4gda0phabfhgtl0cps8j1tdn9uve.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
-            "package_name": "pl.necek.taski",
-            "certificate_hash": "09b3d0ef3e9d3fa799c3cb90de300bbae4b3efec"
+            "package_name": "app.taski",
+            "certificate_hash": "30fbe927b5c62fbde4747ee0e54e7f8063c4eacc"
           }
         },
         {
