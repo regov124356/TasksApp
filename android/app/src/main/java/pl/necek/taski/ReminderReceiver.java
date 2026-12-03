@@ -41,8 +41,8 @@ public class ReminderReceiver extends BroadcastReceiver {
         if (user == null || user.getEmail() == null) { finish.run(); return; }
 
         String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+        String email = user.getEmail().toLowerCase(Locale.ROOT);
         FirebaseFirestore.getInstance().collection("tasks")
-                .whereEqualTo("assigneeEmail", user.getEmail().toLowerCase(Locale.ROOT))
                 .whereEqualTo("done", false)
                 .get()
                 .addOnSuccessListener(snap -> {
@@ -50,7 +50,7 @@ public class ReminderReceiver extends BroadcastReceiver {
                     for (DocumentSnapshot d : snap.getDocuments()) {
                         String from = d.getString("from");
                         String to = d.getString("to");
-                        if (from != null && to != null && from.compareTo(today) <= 0 && to.compareTo(today) >= 0) {
+                        if (from != null && to != null && from.compareTo(today) <= 0 && to.compareTo(today) >= 0 && isFor(d, email)) {
                             titles.add(d.getString("title"));
                         }
                     }
@@ -59,5 +59,14 @@ public class ReminderReceiver extends BroadcastReceiver {
                     finish.run();
                 })
                 .addOnFailureListener(e -> finish.run());
+    }
+
+    private static boolean isFor(DocumentSnapshot d, String email) {
+        Object list = d.get("assignees");
+        if (list instanceof List) {
+            List<?> a = (List<?>) list;
+            return a.isEmpty() || a.contains(email);
+        }
+        return email.equals(d.getString("assigneeEmail"));
     }
 }
