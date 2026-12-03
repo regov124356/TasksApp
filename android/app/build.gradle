@@ -1,30 +1,40 @@
 apply plugin: 'com.android.application'
 
-def appVersion = rootProject.file('../version.txt').text.trim().toInteger()
-def signingStore = layout.buildDirectory.file('signing/taski.p12').get().asFile
-signingStore.parentFile.mkdirs()
-signingStore.bytes = Base64.mimeDecoder.decode(file('signing.b64').text)
+def appVersionName = rootProject.file('../version.txt').text.trim()
+def versionMatch = appVersionName =~ /^(\d+)\.(\d+)\.(\d+)$/
+if (!versionMatch.matches()) throw new GradleException('version.txt musi mieć postać 1.2.3')
+def appVersionCode = versionMatch.group(1).toInteger() * 10000 + versionMatch.group(2).toInteger() * 100 + versionMatch.group(3).toInteger()
+def keystorePath = System.getenv('KEYSTORE_FILE')
+def hasKeystore = keystorePath && file(keystorePath).exists()
 
 android {
-    namespace = "pl.necek.taski"
+    namespace = "app.taski"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "pl.necek.taski"
+        applicationId "app.taski"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode appVersion
-        versionName appVersion.toString()
+        versionCode appVersionCode
+        versionName appVersionName
         aaptOptions {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
     signingConfigs {
-        debug {
-            storeFile signingStore
-            storePassword 'taski-debug'
-            keyAlias 'taski'
-            keyPassword 'taski-debug'
-            storeType 'pkcs12'
+        release {
+            if (hasKeystore) {
+                storeFile file(keystorePath)
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias System.getenv('KEY_ALIAS') ?: 'release'
+                keyPassword System.getenv('KEY_PASSWORD') ?: System.getenv('KEYSTORE_PASSWORD')
+                storeType 'pkcs12'
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig hasKeystore ? signingConfigs.release : signingConfigs.debug
         }
     }
     buildFeatures {
