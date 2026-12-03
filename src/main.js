@@ -294,6 +294,7 @@ function renderMain() {
   const upd = $('#upd')
   if (upd) upd.onclick = openUpdate
   if (state.tab === 'settings') bindSettings()
+  maybeInstallTip()
 }
 
 function bindSettings() {
@@ -635,6 +636,35 @@ function migrate() {
 
 const inApp = /FBAN|FBAV|FB_IAB|FBIOS|Messenger|Instagram|Line\/|MicroMessenger|Snapchat|TikTok|musical_ly/i.test(navigator.userAgent)
 const isAndroid = /Android/i.test(navigator.userAgent)
+const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+const isStandalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches
+let installTipShown = false
+
+function installTipOff() {
+  try { return localStorage.getItem('taski-install-tip') === 'off' } catch { return false }
+}
+
+function maybeInstallTip() {
+  if (installTipShown || isNative || inApp || !isIos || isStandalone || installTipOff()) return
+  installTipShown = true
+  const m = dialog(`
+    <span class="dic">${icon('addHome')}</span>
+    <h2>Dodaj Taski do ekranu</h2>
+    <p class="dsub">Z ikony na ekranie początkowym Taski otwiera się jak zwykła apka.</p>
+    <ol class="steps">
+      <li>Dotknij ${icon('share')} <b>Udostępnij</b> przy pasku adresu albo w menu ⋯</li>
+      <li>Wybierz <b>Do ekranu początkowego</b></li>
+      <li>Dotknij <b>Dodaj</b></li>
+    </ol>
+    <p class="dsub">W apce z ekranu zaloguj się jeszcze raz, to osobne okno od Safari.</p>
+    <label class="check"><input type="checkbox" id="i-off"><span>Nie pokazuj więcej</span></label>
+    <div class="dactions"><button class="btn" id="i-ok">OK</button></div>`)
+  m.close = () => {
+    if ($('#i-off', m).checked) try { localStorage.setItem('taski-install-tip', 'off') } catch {}
+    m.remove()
+  }
+  $('#i-ok', m).onclick = m.close
+}
 
 function inAppScreen() {
   const url = location.href.split('#')[0]
@@ -663,6 +693,7 @@ function loginScreen(msg = '') {
   $('#login').onclick = async () => {
     try { await login() } catch (e) { loginScreen('Logowanie nieudane: ' + esc(e.message)) }
   }
+  maybeInstallTip()
 }
 
 function deniedScreen(email) {
