@@ -5,7 +5,6 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
-import android.net.Uri;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import java.util.List;
@@ -48,12 +47,14 @@ public final class Notifier {
 
     public static void showUpdate(Context ctx, int version) {
         createChannels(ctx);
-        Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse(UpdateChecker.APK_URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        PendingIntent pi = PendingIntent.getActivity(ctx, 2, view, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Intent open = new Intent(ctx, MainActivity.class)
+                .putExtra(UpdaterPlugin.EXTRA_OPEN, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent pi = PendingIntent.getActivity(ctx, 2, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CH_UPDATE)
                 .setSmallIcon(android.R.drawable.stat_sys_download_done)
                 .setContentTitle("Nowa wersja Taski (" + version + ")")
-                .setContentText("Dotknij, aby pobrać APK")
+                .setContentText("Dotknij, aby zaktualizować")
                 .setContentIntent(pi)
                 .setAutoCancel(true);
         notify(ctx, ID_UPDATE, b);
