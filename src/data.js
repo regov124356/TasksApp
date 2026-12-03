@@ -52,6 +52,22 @@ export async function createTask(data, photos, me) {
 
 export const updateTask = (id, data) => updateDoc(doc(db, 'tasks', id), data)
 
+export function postponeTask(id, t, me, { from, to, reason, release }) {
+  const postponed = {
+    byEmail: me.email.toLowerCase(),
+    byName: me.displayName || me.email,
+    reason: reason || '',
+    prevFrom: t.from,
+    prevTo: t.to,
+    released: !!release,
+    at: new Date().toISOString()
+  }
+  const data = release
+    ? { postponed, assignees: [], assigneeEmail: null, assignee: null }
+    : { postponed, from, to, postponeCount: increment(1) }
+  return updateDoc(doc(db, 'tasks', id), data)
+}
+
 export const setDone = (id, done, me) => updateDoc(doc(db, 'tasks', id), done
   ? { done: true, doneAt: serverTimestamp(), doneBy: me.uid, doneByName: me.displayName || me.email }
   : { done: false, doneAt: null, doneBy: null, doneByName: null })
