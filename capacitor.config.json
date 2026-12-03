@@ -1,0 +1,11 @@
+{
+  "appId": "pl.necek.taski",
+  "appName": "Taski",
+  "webDir": "dist",
+  "plugins": {
+    "FirebaseAuthentication": {
+      "skipNativeAuth": false,
+      "providers": ["google.com"]
+    }
+  }
+}
