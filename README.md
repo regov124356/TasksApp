@@ -12,7 +12,7 @@ Wspólna lista tasków dla małej grupy: dodajesz task, ustawiasz zakres dni, pr
 - Zakładki: Moje, Wszystkie (filtr po osobie), Zlecone, Historia, Ustawienia
 - „Nie dam rady”: przełożenie terminu z powodem albo oddanie tasku innym
 - Powiadomienia push: nowy task (do przypisanych, przy „Ktokolwiek” do wszystkich, nigdy do autora), Twój zlecony task zrobiony, przełożenie albo oddanie, przypisanie do tasku. Android od razu, iPhone po dodaniu do ekranu początkowego i włączeniu w Ustawieniach
-- Przypomnienia (Android): co godzinę 12:00-20:00 powiadomienie z listą niezrobionych tasków na dziś, w tle
+- Przypomnienie (Android): raz dziennie o 12:00 lista niezrobionych tasków na dziś dla Ciebie albo „Ktokolwiek”, w tle
 - Aktualizacje (Android): okno „Nowa wersja” z listą zmian, pobieranie APK w apce z paskiem postępu, od razu instalator
 - iPhone: podpowiedź, jak dodać Taski do ekranu początkowego
 

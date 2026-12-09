@@ -9,7 +9,6 @@ import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -21,16 +20,13 @@ public class ReminderReceiver extends BroadcastReceiver {
         ReminderScheduler.scheduleNext(ctx);
         Context app = ctx.getApplicationContext();
         PendingResult pending = goAsync();
-        boolean noon = Calendar.getInstance().get(Calendar.HOUR_OF_DAY) == ReminderScheduler.FIRST_HOUR;
-        AtomicInteger jobs = new AtomicInteger(noon ? 2 : 1);
+        AtomicInteger jobs = new AtomicInteger(2);
         Runnable finish = () -> { if (jobs.decrementAndGet() == 0) pending.finish(); };
 
-        if (noon) {
-            new Thread(() -> {
-                try { UpdateChecker.checkAndNotify(app); } catch (Exception ignored) {}
-                finish.run();
-            }).start();
-        }
+        new Thread(() -> {
+            try { UpdateChecker.checkAndNotify(app); } catch (Exception ignored) {}
+            finish.run();
+        }).start();
 
         FirebaseUser user;
         try {

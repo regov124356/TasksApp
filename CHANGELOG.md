@@ -1,5 +1,10 @@
 # Zmiany
 
+## 1.1.1
+
+- Przypomnienie tylko raz dziennie o 12:00: niezrobione taski na dziś dla Ciebie albo „Ktokolwiek”
+- Koniec przypomnień co godzinę
+
 ## 1.1.0
 
 - Powiadomienia push: nowy task dla Ciebie, Twój task zrobiony, przełożony albo oddany, przypisanie do tasku

@@ -7,24 +7,17 @@ import android.content.Intent;
 import java.util.Calendar;
 
 public final class ReminderScheduler {
-    public static final int FIRST_HOUR = 12;
-    public static final int LAST_HOUR = 20;
+    public static final int HOUR = 12;
 
     private ReminderScheduler() {}
 
     public static long nextTrigger(Calendar now) {
         Calendar c = (Calendar) now.clone();
+        c.set(Calendar.HOUR_OF_DAY, HOUR);
         c.set(Calendar.MINUTE, 0);
         c.set(Calendar.SECOND, 0);
         c.set(Calendar.MILLISECOND, 0);
-        c.add(Calendar.HOUR_OF_DAY, 1);
-        int h = c.get(Calendar.HOUR_OF_DAY);
-        if (h < FIRST_HOUR) {
-            c.set(Calendar.HOUR_OF_DAY, FIRST_HOUR);
-        } else if (h > LAST_HOUR) {
-            c.add(Calendar.DAY_OF_YEAR, 1);
-            c.set(Calendar.HOUR_OF_DAY, FIRST_HOUR);
-        }
+        if (!c.after(now)) c.add(Calendar.DAY_OF_YEAR, 1);
         return c.getTimeInMillis();
     }
 
