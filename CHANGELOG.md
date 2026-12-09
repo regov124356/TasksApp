@@ -1,5 +1,10 @@
 # Zmiany
 
+## 1.2.0
+
+- Przypomnienie o 12:00 przychodzi teraz jako push z serwera, także na iPhonie
+- Apka sprawdza w południe tylko aktualizacje
+
 ## 1.1.1
 
 - Przypomnienie tylko raz dziennie o 12:00: niezrobione taski na dziś dla Ciebie albo „Ktokolwiek”

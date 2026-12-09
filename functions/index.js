@@ -2,6 +2,7 @@ import { initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
 import { getMessaging } from 'firebase-admin/messaging'
 import { onDocumentWritten } from 'firebase-functions/v2/firestore'
+import { onSchedule } from 'firebase-functions/v2/scheduler'
 import { defineString } from 'firebase-functions/params'
 
 initializeApp()
@@ -78,7 +79,7 @@ async function tokensFor(emails) {
   return found
 }
 
-async function send(ev, taskId) {
+async function send(ev, taskId = '', channel = 'news') {
   const skip = new Set((ev.skip || []).filter(Boolean))
   const to = [...new Set(ev.to.filter(e => e && !skip.has(e)))]
   if (!to.length) return
@@ -88,8 +89,8 @@ async function send(ev, taskId) {
     tokens: tokens.map(t => t.token),
     notification: { title: ev.title, body: ev.body },
     data: { taskId },
-    android: { priority: 'high', notification: { channelId: 'news', tag: `task-${taskId}` } },
-    webpush: { fcmOptions: { link: `${WEB_URL}?task=${taskId}` } }
+    android: { priority: 'high', notification: { channelId: channel, tag: taskId ? `task-${taskId}` : 'daily' } },
+    webpush: { fcmOptions: { link: taskId ? `${WEB_URL}?task=${taskId}` : WEB_URL } }
   })
   await Promise.all(res.responses.map((r, i) =>
     !r.success && DEAD.has(r.error?.code) ? tokens[i].ref.delete() : null))
@@ -102,4 +103,27 @@ export const taskNotify = onDocumentWritten({ document: 'tasks/{id}', region }, 
   const creator = lower(after.createdByEmail) || await emailOf(after.createdBy)
   const evs = events(before, after, await members(), creator)
   for (const ev of evs) await send(ev, event.params.id)
+})
+
+const warsawDay = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).format(new Date())
+
+function countTasks(n) {
+  if (n === 1) return 'Masz task na dziś'
+  const few = n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)
+  return `Masz ${n} ${few ? 'taski' : 'tasków'} na dziś`
+}
+
+export const dailyReminder = onSchedule({ schedule: '0 12 * * *', timeZone: 'Europe/Warsaw', region }, async () => {
+  const today = warsawDay()
+  const snap = await db.collection('tasks').where('done', '==', false).get()
+  const open = snap.docs.filter(d => d.get('from') <= today && d.get('to') >= today)
+  for (const email of await members()) {
+    const mine = open.filter(d => {
+      const a = list(d.get('assignees'))
+      return a ? a.length === 0 || a.includes(email) : lower(d.get('assigneeEmail')) === email
+    })
+    if (!mine.length) continue
+    const ev = { to: [email], title: countTasks(mine.length), body: mine.map(d => d.get('title')).join(', ') }
+    await send(ev, mine.length === 1 ? mine[0].id : '', 'tasks')
+  }
 })
