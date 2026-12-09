@@ -10,6 +10,7 @@ import { compressAll } from './photos.js'
 import { checkUpdate, appVersion } from './update.js'
 import { initUpdater, promptUpdate, showUpdateDialog } from './updater.js'
 import { icon, googleLogo } from './icons.js'
+import { initPush, stopPush, onPushOpen, onPushReceived } from './push.js'
 
 const $ = (s, el = document) => el.querySelector(s)
 const $$ = (s, el = document) => [...el.querySelectorAll(s)]
@@ -36,7 +37,7 @@ const TABS = [
 const state = {
   me: null, users: [], tasks: [], members: [], tab: 'mine', update: null,
   subs: [], justDone: null, migrated: new Set(), person: null, onlyOpen: true,
-  screen: { name: 'main' }, draftEmail: '', detailUnsub: null
+  screen: { name: 'main' }, draftEmail: '', detailUnsub: null, push: null, openTask: null
 }
 
 const pad = n => String(n).padStart(2, '0')
@@ -243,6 +244,18 @@ function settingRow(ic, title, sub, attrs = '', trailing = '', cls = '') {
   return `<button class="srow ${cls}" ${attrs}><span class="sic">${icon(ic)}</span><span class="stext"><strong>${title}</strong>${sub ? `<small>${sub}</small>` : ''}</span>${trailing}</button>`
 }
 
+function pushRow() {
+  const s = state.push
+  if (!s || s === 'error') return ''
+  if (s === 'unsupported') return isIos && !isNative && !isStandalone
+    ? settingRow('inbox', 'Powiadomienia', 'Na iPhonie działają po dodaniu Taski do ekranu początkowego', 'disabled')
+    : ''
+  const sub = s === 'granted' ? 'Włączone: nowe taski, zrobione, przełożone'
+    : s === 'denied' ? `Zablokowane. Zezwól w ustawieniach ${isNative ? 'telefonu' : 'przeglądarki'}`
+    : 'Dotknij, aby włączyć'
+  return settingRow('inbox', 'Powiadomienia', sub, `id="s-push"${s === 'prompt' ? '' : ' disabled'}`)
+}
+
 function settingsView() {
   const me = personByEmail(myEmail())
   return `<div class="card profile">
@@ -261,6 +274,7 @@ function settingsView() {
     <p class="hint">Dodana osoba od razu pojawia się przy przydzielaniu tasków. Widzi je po zalogowaniu tym kontem Google.</p>
     <p class="slabel">Konto</p>
     <div class="card">
+      ${pushRow()}
       ${settingRow('update', 'Aktualizacje', state.update ? `Dostępna wersja ${state.update.latest}` : 'Masz najnowszą wersję', 'id="s-upd"')}
       ${settingRow('logout', 'Wyloguj', '', 'id="s-out"')}
       ${settingRow('info', `Taski ${appVersion}`, isNative ? 'Android' : 'Wersja w przeglądarce', 'disabled')}
@@ -313,7 +327,13 @@ function bindSettings() {
     toast('Dodano do grupy')
   }
   $('#s-upd').onclick = async () => { await refresh(); if (state.update) openUpdate(); else toast('Masz najnowszą wersję') }
-  $('#s-out').onclick = logout
+  const push = $('#s-push')
+  if (push) push.onclick = async () => {
+    state.push = await initPush(state.me, true)
+    render()
+    if (state.push === 'granted') toast('Powiadomienia włączone')
+  }
+  $('#s-out').onclick = async () => { await stopPush(); logout() }
 }
 
 function openUpdate() {
@@ -378,7 +398,7 @@ function renderDetail(id) {
   const take = $('#d-take')
   if (take) take.onclick = async () => {
     const e = myEmail()
-    await updateTask(id, { assignees: [e], assigneeEmail: e, assignee: state.me.uid })
+    await updateTask(id, { assignees: [e], assigneeEmail: e, assignee: state.me.uid, editedBy: e })
     toast('Task jest teraz Twój')
   }
   const file = $('#d-file')
@@ -493,7 +513,7 @@ function renderEditor(id) {
     btn.disabled = true
     btn.lastElementChild.textContent = 'Zapisuję…'
     try {
-      if (task) await updateTask(task.id, data)
+      if (task) await updateTask(task.id, { ...data, editedBy: myEmail() })
       else await createTask(data, photos, state.me)
       task ? go({ name: 'detail', id: task.id }) : back()
       toast(task ? 'Zapisano zmiany' : 'Dodano task')
@@ -717,11 +737,23 @@ onUser(async user => {
   if (!(await ensureMember(user))) return deniedScreen(user.email)
   state.subs.push(
     watchUsers(u => { state.users = u; migrate(); render() }),
-    watchTasks(t => { state.tasks = t; migrate(); render() }),
+    watchTasks(t => { state.tasks = t; migrate(); render(); openPending() }),
     watchMembers(e => { state.members = e; render() })
   )
   refresh()
+  initPush(user, isNative).then(s => { state.push = s; if (state.tab === 'settings') render() })
 })
+
+function openPending() {
+  const id = state.openTask
+  if (!id || !state.me || !state.tasks.some(t => t.id === id)) return
+  state.openTask = null
+  document.querySelectorAll('.scrim, .viewer').forEach(el => el.remove())
+  go({ name: 'detail', id })
+}
+
+onPushOpen(id => { state.openTask = id; openPending() })
+onPushReceived(n => { if (n.title) toast(n.body ? `${n.title}: ${n.body}` : n.title) })
 
 if (isNative) {
   initUpdater()
