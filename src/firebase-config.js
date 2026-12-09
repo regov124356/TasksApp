@@ -5,4 +5,6 @@ export const firebaseConfig = {
   appId: '1:982829199359:web:f630f77d0de90a755781ca'
 }
 
+export const vapidKey = ''
+
 export const repo = 'regov124356/TasksApp'

@@ -19,6 +19,12 @@ service cloud.firestore {
       allow write: if isMember() && request.auth.uid == uid;
     }
 
+    match /tokens/{id} {
+      allow create, update: if isMember() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == email().lower();
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
     match /tasks/{id} {
       allow read, create, update: if isMember();
       allow delete: if isMember() && resource.data.createdBy == request.auth.uid;

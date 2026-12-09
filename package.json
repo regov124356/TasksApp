@@ -1,15 +1,17 @@
 {
   "name": "taski",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "android": "vite build && cap sync android"
+    "android": "vite build && cap sync android",
+    "deploy:firebase": "node scripts/deploy-firebase.mjs"
   },
   "dependencies": {
     "@capacitor-firebase/authentication": "^8.7.0",
+    "@capacitor-firebase/messaging": "^8.7.0",
     "@capacitor/android": "^8.6.3",
     "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.6.3",

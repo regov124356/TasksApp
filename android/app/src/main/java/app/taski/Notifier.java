@@ -12,6 +12,7 @@ import java.util.List;
 public final class Notifier {
     static final String CH_TASKS = "tasks";
     static final String CH_UPDATE = "update";
+    static final String CH_NEWS = "news";
     static final int ID_REMINDER = 1;
     static final int ID_UPDATE = 2;
 
@@ -20,6 +21,7 @@ public final class Notifier {
     public static void createChannels(Context ctx) {
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel(CH_TASKS, "Przypomnienia o taskach", NotificationManager.IMPORTANCE_HIGH));
+        nm.createNotificationChannel(new NotificationChannel(CH_NEWS, "Nowe taski i zmiany", NotificationManager.IMPORTANCE_HIGH));
         nm.createNotificationChannel(new NotificationChannel(CH_UPDATE, "Aktualizacje", NotificationManager.IMPORTANCE_DEFAULT));
     }
 

@@ -11,6 +11,7 @@ Wspólna lista tasków dla małej grupy: dodajesz task, ustawiasz zakres dni, pr
 - Task: nazwa, opis, dni od-do, osoby albo „Ktokolwiek”, zdjęcia (kompresowane do ~1280 px, trzymane w Firestore)
 - Zakładki: Moje, Wszystkie (filtr po osobie), Zlecone, Historia, Ustawienia
 - „Nie dam rady”: przełożenie terminu z powodem albo oddanie tasku innym
+- Powiadomienia push: nowy task (do przypisanych, przy „Ktokolwiek” do wszystkich, nigdy do autora), Twój zlecony task zrobiony, przełożenie albo oddanie, przypisanie do tasku. Android od razu, iPhone po dodaniu do ekranu początkowego i włączeniu w Ustawieniach
 - Przypomnienia (Android): co godzinę 12:00-20:00 powiadomienie z listą niezrobionych tasków na dziś, w tle
 - Aktualizacje (Android): okno „Nowa wersja” z listą zmian, pobieranie APK w apce z paskiem postępu, od razu instalator
 - iPhone: podpowiedź, jak dodać Taski do ekranu początkowego
@@ -31,6 +32,17 @@ Podpis APK: sekrety `KEYSTORE_B64` (plik PKCS12 w base64, alias `release`) i `KE
 - Firestore: reguły z `firestore.rules`
 - Aplikacja Web: dane w `src/firebase-config.js`
 - Aplikacja Android: pakiet `app.taski`, odcisk SHA-1 klucza wydań, plik `android/app/google-services.json`
+- Plan Blaze (wymagany przez Cloud Functions, w tej skali w darmowym limicie)
+- Cloud Messaging: w Ustawieniach projektu, Cloud Messaging, Web Push certificates wygeneruj klucz i wpisz go jako `vapidKey` w `src/firebase-config.js`
+
+Funkcja wysyłająca powiadomienia (`functions/`) i reguły Firestore wdrażasz z komputera:
+
+```
+npx firebase-tools@15 login
+npm run deploy:firebase
+```
+
+Skrypt sam dobiera region funkcji do lokalizacji bazy Firestore. Wdrożenie powtarzasz tylko po zmianach w `functions/` albo `firestore.rules`.
 
 Pierwsza osoba, która się zaloguje, zostaje członkiem grupy. Kolejne osoby dodajesz w Ustawieniach apki (e-mail konta Google).
 

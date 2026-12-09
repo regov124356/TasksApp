@@ -1,5 +1,11 @@
 # Zmiany
 
+## 1.1.0
+
+- Powiadomienia push: nowy task dla Ciebie, Twój task zrobiony, przełożony albo oddany, przypisanie do tasku
+- Dotknięcie powiadomienia otwiera ten task
+- iPhone: powiadomienia po dodaniu Taski do ekranu początkowego (Ustawienia, Powiadomienia)
+
 ## 1.0.0
 
 - Nowy identyfikator apki: zainstaluj Taski raz od nowa, starą wersję odinstaluj
